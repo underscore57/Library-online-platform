@@ -1,0 +1,158 @@
+echo "# Library-online-platform" >> README.md
+git init
+git add README.md
+git commit -m "first commit"
+git branch -M main
+git remote add origin https://github.com/underscore57/Library-online-platform.git
+git push -u origin main
+include <iostream>
+#include <vector>
+#include <string>
+#include <iomanip>
+
+using namespace std;
+
+// ==========================================
+// 1. BOOK CLASS (Encapsulation)
+// ==========================================
+class Book {
+private:
+    string title;
+    string author;
+    string isbn;
+    bool isBorrowed;
+
+public:
+    Book(string t, string a, string i) : title(t), author(a), isbn(i), isBorrowed(false) {}
+
+    // Getters
+    string getTitle() const { return title; }
+    string getIsbn() const { return isbn; }
+    bool getStatus() const { return isBorrowed; }
+
+    // Setters
+    void setStatus(bool status) { isBorrowed = status; }
+
+    void display() const {
+        cout << left << setw(20) << title << setw(20) << author 
+             << setw(15) << isbn << (isBorrowed ? "[Borrowed]" : "[Available]") << endl;
+    }
+};
+
+// ==========================================
+// 2. USER CLASS
+// ==========================================
+class User {
+private:
+    string name;
+    int userId;
+    vector<string> borrowedISBNs;
+
+public:
+    User(string n, int id) : name(n), userId(id) {}
+
+    int getId() const { return userId; }
+    string getName() const { return name; }
+
+    void recordBorrow(string isbn) { borrowedISBNs.push_back(isbn); }
+};
+
+// ==========================================
+// 3. LIBRARY CLASS (The Controller)
+// ==========================================
+class Library {
+private:
+    vector<Book> books;
+    vector<User> users;
+
+public:
+    void addBook(Book b) {
+        books.push_back(b);
+    }
+
+    void addUser(User u) {
+        users.push_back(u);
+    }
+
+    // Search Logic
+    void searchByTitle(string t) {
+        cout << "\nSearching for: " << t << "..." << endl;
+        for (const auto& b : books) {
+            if (b.getTitle() == t) {
+                b.display();
+                return;
+            }
+        }
+        cout << "Result: Book not found." << endl;
+    }
+
+    // Borrowing Logic (Includes Validation/Negative Scenarios)
+    void borrowBook(string isbn, int uid) {
+        for (auto& b : books) {
+            if (b.getIsbn() == isbn) {
+                if (b.getStatus()) {
+                    cout << "Error: Book '" << b.getTitle() << "' is already out." << endl;
+                    return;
+                }
+                b.setStatus(true);
+                cout << "Success: Book '" << b.getTitle() << "' checked out to User ID " << uid << endl;
+                return;
+            }
+        }
+        cout << "Error: ISBN " << isbn << " does not exist in our records." << endl;
+    }
+
+    void returnBook(string isbn) {
+        for (auto& b : books) {
+            if (b.getIsbn() == isbn) {
+                b.setStatus(false);
+                cout << "Success: Book '" << b.getTitle() << "' has been returned." << endl;
+                return;
+            }
+        }
+    }
+
+    void listInventory() {
+        cout << "\n--- Current Library Inventory ---" << endl;
+        for (const auto& b : books) b.display();
+    }
+};
+
+// ==========================================
+// 4. MAIN & TEST SUITE
+// ==========================================
+int main() {
+    Library myLib;
+
+    // 1. Setup initial data
+    myLib.addBook(Book("C++ Basics", "Bjarne S.", "ISBN001"));
+    myLib.addBook(Book("OOP Design", "George W.", "ISBN002"));
+    myLib.addUser(User("John Doe", 101));
+
+    cout << "--- ONLINE LIBRARY SYSTEM INITIALIZED ---" << endl;
+    myLib.listInventory();
+
+    // --- POSITIVE SCENARIOS ---
+    cout << "\n[TEST] Positive Scenarios:" << endl;
+    myLib.searchByTitle("C++ Basics");               // Should find it
+    myLib.borrowBook("ISBN001", 101);                // Should succeed
+
+    // --- NEGATIVE SCENARIOS (Validation) ---
+    cout << "\n[TEST] Negative Scenarios (Robustness):" << endl;
+    
+    // Attempting to borrow an already borrowed book
+    myLib.borrowBook("ISBN001", 102); 
+
+    // Searching for a book that doesn't exist
+    myLib.searchByTitle("Advanced Java");
+
+    // Borrowing a non-existent ISBN
+    myLib.borrowBook("99999", 101);
+
+    // --- CLEANUP ---
+    cout << "\n[TEST] Returning Book:" << endl;
+    myLib.returnBook("ISBN001");
+    myLib.listInventory();
+
+    return 0;
+}
